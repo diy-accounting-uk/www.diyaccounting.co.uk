@@ -318,7 +318,14 @@ AWS Organization Root (887764105431) ── Management
 
 ### AWS CLI Access
 
-Use SSO profiles to access any account. Login once, then use `--profile` on each command:
+A session uses AWS credentials in this order. It reaches for the next step only when the step before cannot answer (`submit.diyaccounting.co.uk/PLAN_AGENT_CREDENTIALS.md` section 1):
+
+1. A Submit API or page with the operator token (`scripts/operator-api.mjs` in submit).
+2. A GitHub Actions workflow.
+3. The session profile: `scripts/aws-session.sh` in submit makes one-hour ci credentials. Use `--profile diya-submit-ci-session`. `scripts/sso-check.sh` checks it.
+4. The SSO profiles, last. Ask the operator first and wait for a yes in the chat.
+
+After the operator says yes, log in once and use `--profile` on each command:
 
 ```bash
 aws sso login --sso-session diyaccounting
@@ -327,9 +334,9 @@ aws --profile diya-management route53 list-hosted-zones
 aws --profile diya-gateway cloudfront list-distributions
 ```
 
-SSO credentials last ~8-12 hours. When an AWS command fails with `UnauthorizedSSOTokenError`, ask the user to run `aws sso login --sso-session diyaccounting`.
+SSO credentials last ~8-12 hours. When an SSO command fails with `UnauthorizedSSOTokenError`, ask the operator to run `aws sso login --sso-session diyaccounting`.
 
-**Read-only AWS operations are always permitted** (describe, get, list, scan, logs, etc.) — no need to ask.
+**Read-only AWS operations are always permitted** (describe, get, list, scan, logs, etc.). The credential order above says which credentials a session uses.
 
 ### AWS Write Operations (CRITICAL)
 
