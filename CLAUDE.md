@@ -318,7 +318,7 @@ AWS Organization Root (887764105431) ── Management
 
 ### AWS CLI Access
 
-A session uses AWS credentials in this order. It reaches for the next step only when the step before cannot answer (`submit.diyaccounting.co.uk/PLAN_AGENT_CREDENTIALS.md` section 1):
+A session uses AWS credentials in this order. It reaches for the next step only when the step before cannot answer:
 
 1. A Submit API or page with the operator token (`scripts/operator-api.mjs` in submit).
 2. A GitHub Actions workflow.
