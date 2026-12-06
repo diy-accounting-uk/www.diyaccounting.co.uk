@@ -323,9 +323,9 @@ A session uses AWS credentials in this order. It reaches for the next step only 
 1. A Submit API or page with the operator token (`scripts/operator-api.mjs` in submit).
 2. A GitHub Actions workflow.
 3. The session profile: `scripts/aws-session.sh` in submit makes one-hour ci credentials. Use `--profile diya-submit-ci-session`. `scripts/sso-check.sh` checks it.
-4. The SSO profiles, last. Ask the operator first and wait for a yes in the chat.
+4. The SSO profiles, last. The session logs in and uses them without asking.
 
-After the operator says yes, log in once and use `--profile` on each command:
+Log in once and use `--profile` on each command:
 
 ```bash
 aws sso login --sso-session diyaccounting
