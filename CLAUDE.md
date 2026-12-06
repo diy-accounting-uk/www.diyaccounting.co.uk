@@ -304,6 +304,7 @@ AWS Organization Root (887764105431) ── Management
 ├── spreadsheets ────── 064390746177 ── Workloads OU
 ├── submit-ci ──────── 367191799875 ── Workloads OU
 ├── submit-prod ────── 972912397388 ── Workloads OU
+├── submit-lake ────── 240256170924 ── Workloads OU
 └── submit-backup ──── 914216784828 ── Backup OU
 ```
 
@@ -314,6 +315,7 @@ AWS Organization Root (887764105431) ── Management
 | spreadsheets | 064390746177 | `spreadsheets.diyaccounting.co.uk` | `spreadsheets` |
 | submit-ci | 367191799875 | `submit.diyaccounting.co.uk` | `submit-ci` |
 | submit-prod | 972912397388 | `submit.diyaccounting.co.uk` | `submit-prod` |
+| submit-lake | 240256170924 | `submit.diyaccounting.co.uk` | `submit-lake` |
 | submit-backup | 914216784828 | — | `submit-backup` |
 
 ### AWS CLI Access
