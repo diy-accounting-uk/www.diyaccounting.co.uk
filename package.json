@@ -86,7 +86,8 @@
     },
     "@eslint/config-array": {
       "minimatch": "^11.0.7"
-    }
+    },
+    "cross-spawn": "^7.1.1"
   },
   "license": "SEE LICENSE IN LICENSE"
 }
