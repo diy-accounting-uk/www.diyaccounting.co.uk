@@ -2,62 +2,40 @@
      Copyright (C) 2006-2026 DIY Accounting Limited -->
 # Claude Code Memory - DIY Accounting Gateway
 
-> **Shared conventions** (git workflow, AWS accounts, code quality, confirm behavior, security, commit attribution): See the shared conventions section at the end of this file
+The shared conventions at the end of this file apply as well: plan authority, sub-agents, git and merges, AWS credentials and writes, code quality, writing style.
 
 ## Context Survival (CRITICAL — read this first after every compaction)
 
 **After compaction or at session start:**
 
-1. Read all `PLAN_*.md` files in the project root — these are the active goals
-2. Run `TaskList` to see tracked tasks with status
-3. Do NOT start new work without checking these first
+1. Read all `PLAN_*.md` files in the project root. They are the active goals.
+2. Run `TaskList` to see the tracked tasks and their status.
+3. Do not start new work before you check these.
 
 **During work:**
 
-- When the user gives a new requirement, add it to the relevant `PLAN_*.md` or create a new one
-- Track all user goals as Tasks with status (pending -> in_progress -> completed)
-- Update `PLAN_*.md` with progress before context gets large
-
-**PLAN file pattern:**
-
-- Active plans live at project root: `PLAN_<DESCRIPTION>.md`
-- Each plan has user assertions verbatim at the top (non-negotiable requirements)
-- Plans track problems, fixes applied, and verification criteria
-- If no plan file exists for the current work, create one before starting
-- Never nest plans in subdirectories — always project root
+- Add each new requirement from the operator to the relevant `PLAN_*.md`, or create one before you start. A plan lives at the project root as `PLAN_<DESCRIPTION>.md`, never in a subdirectory. It starts with the operator's assertions verbatim (non-negotiable), then tracks the problems, the fixes and the verification criteria.
+- Track every operator goal as a Task (pending, in_progress, completed).
+- Update the `PLAN_*.md` with progress before the context gets large.
 
 ## Quick Reference
 
 This repository manages the **gateway AWS account** (283165661847) for www.diyaccounting.co.uk:
 
-- **S3 + CloudFront static site** for `www.diyaccounting.co.uk` and `diyaccounting.co.uk`
-- **GatewayStack**: S3 bucket, CloudFront distribution with OAC, CloudFront Function for URL redirects
-- **CloudWatch Logs**: Access logging for CloudFront distribution
-- **Redirect engine**: CloudFront Function generated from `web/www.diyaccounting.co.uk/redirects.toml`
+- **S3 + CloudFront static site** for `www.diyaccounting.co.uk` and `diyaccounting.co.uk`.
+- **GatewayStack**: S3 bucket, CloudFront distribution with OAC, CloudFront Function for URL redirects.
+- **CloudWatch Logs**: access logging for the CloudFront distribution.
+- **Redirect engine**: a CloudFront Function generated from `web/www.diyaccounting.co.uk/redirects.toml`.
 
-**What this repo does NOT have**: Lambda, DynamoDB, Cognito, API Gateway, Docker, ngrok, HMRC, Stripe, Route53, or any application code. DNS records are managed by the root repo.
+**What this repo does NOT have**: Lambda, DynamoDB, Cognito, API Gateway, Docker, ngrok, HMRC, Stripe, Route53, or any application code. The root repo manages the DNS records.
+
+This repo is the simplest CDK static site template; `TEMPLATE.md` says how to use it as one.
 
 ## Skills
 
-Skills live at `.claude/skills/<name>/SKILL.md`.
+Skills live at `.claude/skills/<name>/SKILL.md`; the harness lists them.
 
-- `.claude/skills/plain-prose/SKILL.md` — writing rules for plain, human prose; follow this for all human-facing text (docs, comments, chat)
-- `.claude/skills/do-next/SKILL.md` — dispatch `NEXT.md`'s open items as worktree-isolated sub-agents
-- `.claude/skills/orient-submit/SKILL.md` — read before working in `../submit.diyaccounting.co.uk`: the submission app, the board in `NEXT.md` and the `PLAN_*.md` files, the deploy and test rules; invoke as `/orient-submit`
-- `.claude/skills/orient-spreadsheets/SKILL.md` — read before working in `../spreadsheets.diyaccounting.co.uk`: the package pipeline, the reconciliation method, the `npm test` router and the pre-push hook, the `CONTEXT_*.md` product docs; invoke as `/orient-spreadsheets`
-- `.claude/skills/orient-root/SKILL.md` — read before working in `../root.diyaccounting.co.uk`: Route53 DNS, the holding page and the failover runbook; invoke as `/orient-root`
-- `.claude/skills/orient-archive/SKILL.md` — read before working in `../diy-accounting-archive`: the archived repository, which is history and not a place to develop; invoke as `/orient-archive`
-- `.claude/skills/orient-private/SKILL.md` — read before working in `../private.diyaccounting.co.uk`: the private documents repository, which has no CLAUDE.md of its own; invoke as `/orient-private`
-
-## Working in a sibling repository
-
-A session started here that works in another repository of this workspace invokes that repository's `orient-*` skill first, then follows the sibling's own `CLAUDE.md` and skills where they differ from this file. The skills are `orient-submit`, `orient-spreadsheets`, `orient-root`, `orient-archive`, `orient-private`.
-
-## Git Workflow
-
-See the shared conventions section at the end of this file for full rules. Branch naming: `claude/<short-description>`.
-Merge strategy — squash at the worktree, `--merge` to `main`, rebase only on a conflict or an
-overlap, one deploy per head — is in the shared conventions section at the end of this file under Git Workflow.
+Before you work in a sibling repository, invoke its `orient-*` skill (`orient-submit`, `orient-spreadsheets`, `orient-root`, `orient-archive`, `orient-private`), then follow its own `CLAUDE.md` and skills where they differ from this file.
 
 ## Build Commands
 
@@ -67,19 +45,14 @@ node scripts/build-gateway-redirects.cjs  # Generate redirect-function.js from r
 ./mvnw clean verify            # Build CDK JARs (includes Spotless formatting check)
 npm run cdk:synth              # Synthesize CloudFormation templates
 npm run cdk:diff               # Show pending changes against deployed stack
-```
-
-## Development Tools
-
-```bash
-npm run formatting             # Check formatting (Prettier + Spotless)
-npm run formatting-fix         # Auto-fix formatting
+npm run formatting             # Check formatting (Prettier + Spotless); formatting-fix only when asked
 npm run lint:workflows         # Validate GitHub Actions workflow syntax (uses actionlint)
-npm run update-to-minor        # Update npm dependencies (minor versions)
-npm run update-to-latest       # Update npm dependencies (latest non-alpha)
+npm run update-to-minor        # Update npm dependencies (minor versions); update-to-latest for latest
 npm run update:java            # Update Maven dependencies to latest versions
 npm run resources:gateway      # Generate AWS_RESOURCES.md from live AWS data (requires SSO auth)
 ```
+
+Formatting: Spotless with Palantir Java Format (100 columns) in the Maven `install` phase, Prettier for JS, YAML, JSON and TOML; CI checks both. Run `./mvnw spotless:apply` or `npx prettier --write .` only when asked.
 
 ## Testing
 
@@ -91,377 +64,188 @@ npm run test:gatewayBehaviour-ci     # Behaviour tests against CI environment
 npm run test:gatewayBehaviour-prod   # Behaviour tests against production
 ```
 
-Behaviour tests use the `GATEWAY_BASE_URL` environment variable to target different environments. When running locally, redirect tests auto-skip (CloudFront Functions not available).
+Behaviour tests target an environment through `GATEWAY_BASE_URL`. Locally, the redirect tests skip themselves, because CloudFront Functions are not available.
 
-## Compliance
-
-```bash
-ENVIRONMENT_NAME=ci npm run compliance:report-md    # Run all compliance checks and generate report (ci or prod)
-```
-
-The compliance report (`REPORT_ACCESSIBILITY_PENETRATION.md`) combines accessibility checks (pa11y, axe-core, Lighthouse, WCAG text spacing) with security checks (ESLint security, npm audit, retire.js). Generated files are gitignored.
+Compliance: `ENVIRONMENT_NAME=ci npm run compliance:report-md` (ci or prod) writes `REPORT_ACCESSIBILITY_PENETRATION.md` (gitignored). It combines accessibility checks (pa11y, axe-core, Lighthouse, WCAG text spacing) with security checks (ESLint security, npm audit, retire.js).
 
 ## CDK Architecture
 
-**Single CDK application** (`cdk-gateway/`):
+Single CDK application (`cdk-gateway/`): entry point `GatewayEnvironment.java` -> `gateway.jar`; stack `{env}-gateway-GatewayStack` (S3, CloudFront, OAC, redirects). Java packages under `co.uk.diyaccounting.gateway`: `gateway` (the entry point), `gateway.stacks` (`GatewayStack.java`), `gateway.utils` (`Kind.java` logging, `KindCdk.java` CDK utilities).
 
-- Entry point: `GatewayEnvironment.java` -> `gateway.jar`
-- Stack: `{env}-gateway-GatewayStack` (S3 + CloudFront + OAC + redirects)
-
-**Java packages** (`co.uk.diyaccounting.gateway`):
-
-- `gateway` — `GatewayEnvironment.java` (CDK app entry point)
-- `gateway.stacks` — `GatewayStack.java` (S3 + CloudFront + OAC + CloudFront Function)
-- `gateway.utils` — `Kind.java` (logging), `KindCdk.java` (CDK utilities)
-
-## Web Content
-
-Static site files live in `web/www.diyaccounting.co.uk/public/`. This is the document root deployed to S3.
-
-Redirects are configured in `web/www.diyaccounting.co.uk/redirects.toml` and compiled to a CloudFront Function by `scripts/build-gateway-redirects.cjs`. The generated `redirect-function.js` is gitignored.
-
-## Formatting
-
-- Spotless with Palantir Java Format (100-column width)
-- Prettier for JS/YAML/JSON/TOML
-- Runs during Maven `install` phase (Spotless) and CI (both)
-- Fix: `./mvnw spotless:apply` and `npx prettier --write .` (only when asked)
+Static site files live in `web/www.diyaccounting.co.uk/public/`, the document root deployed to S3. `scripts/build-gateway-redirects.cjs` compiles `web/www.diyaccounting.co.uk/redirects.toml` to a CloudFront Function; the generated `redirect-function.js` is gitignored.
 
 ## Deployment
 
-Deployments are triggered via GitHub Actions workflows:
+GitHub Actions workflows deploy:
 
-| Workflow     | Purpose                                     | Trigger                    |
-| ------------ | ------------------------------------------- | -------------------------- |
-| `test.yml`   | Lint, format check, Maven verify, CDK synth | Push, PRs, daily schedule  |
-| `deploy.yml` | Deploy GatewayStack (S3 + CloudFront)       | Push to main, manual dispatch |
+- `test.yml`: lint, format check, Maven verify, CDK synth. On push, PRs and a daily schedule.
+- `deploy.yml`: deploy GatewayStack (S3 and CloudFront). On push to main and manual dispatch.
 
-Both workflows use OIDC authentication with these GitHub repository variables:
+Both use OIDC with the GitHub variables `GATEWAY_ACTIONS_ROLE_ARN` (OIDC auth for the gateway account), `GATEWAY_DEPLOY_ROLE_ARN` (CDK deploy in the gateway account) and `GATEWAY_CERTIFICATE_ARN` (the ACM certificate for CloudFront). The GitHub Environments `ci` and `prod` must exist (Settings > Environments), each with these variables scoped to the correct account.
 
-| Variable                   | Purpose                            |
-| -------------------------- | ---------------------------------- |
-| `GATEWAY_ACTIONS_ROLE_ARN` | OIDC auth for gateway account      |
-| `GATEWAY_DEPLOY_ROLE_ARN`  | CDK deploy in gateway account      |
-| `GATEWAY_CERTIFICATE_ARN`  | ACM certificate for CloudFront     |
+After a deploy, the DNS alias records are in the root repository; invoke `orient-root`.
 
-**GitHub Environments**: `ci` and `prod` must exist in Settings > Environments, each with the above variables scoped to the correct account.
+## AWS
 
-**After deploying**: the DNS alias records are in the root repository; invoke `orient-root`.
-
-## AWS CLI Access
-
-Use SSO profiles:
-
-```bash
-aws sso login --sso-session diyaccounting
-aws --profile diya-gateway cloudformation describe-stacks --region us-east-1
-aws --profile diya-gateway cloudfront list-distributions
-```
-
-**Read-only AWS operations are always permitted.** Ask before any write operations.
-
-## AWS Write Operations
-
-See the shared conventions section at the end of this file — always ask before any mutating AWS operation.
-
-## Confirm Means Stop and Wait
-
-See the shared conventions section at the end of this file — present the command, STOP, wait for explicit approval before executing.
-
-## Code Quality Rules
-
-See the shared conventions section at the end of this file for shared rules. Gateway-specific: only run `./mvnw spotless:apply` when specifically asked.
-
-## Template Repository
-
-This repo is designed as the **simplest CDK static site template**. See `TEMPLATE.md` for full instructions.
-
-## Security Checklist
-
-See the shared conventions section at the end of this file for shared rules. Gateway-specific: OIDC trust policies scoped to this specific repository.
-
-## Corpus search (corpus-loom MCP)
-
-The `corpus-loom` MCP tools (`search`, `get_document`, `related_entities`) query one hybrid BM25+semantic index (~48.7k documents) spanning the whole business, not just this repo:
-
-- **Repos**: all five diy-accounting-uk checkouts — tracked files at main plus full commit logs. This repo's source name is `www`.
-- **`drive`**: the DIY Accounting Limited Google Drive mirror — finance, minutes, personnel, product, support, technology, marketing, facilities. PDF/doc/docx content-indexed; spreadsheets metadata-only (findable by name).
-- **`mail-antony` / `mail-support`**: complete Gmail backups of antony@ and support@diyaccounting.co.uk (2012→present).
-- **Entities**: email addresses, seeded orgs (NatWest, HMRC, Companies House, Stripe, PayPal), Drive categories — `related_entities` links a person/org across mail, documents, and commits.
-
-Source names for filters: `drive`, `mail-antony`, `mail-support`, `submit`, `spreadsheets`, `www`, `root`, `archive`. Drive `finance/` and `personnel/` are lexical-only (deliberately never embedded) — exact-token queries work there, paraphrase queries don't. Use this before grepping siblings or asking the operator for history.
+The AWS profile is `diya-gateway` (`aws --profile diya-gateway cloudfront list-distributions`; CloudFormation in `--region us-east-1`).
 
 ## Shared conventions (the diy-accounting-limited estate)
 
-This section is replicated verbatim in every repository of the diy-accounting-limited estate
-(`submit.diyaccounting.co.uk`, `spreadsheets.diyaccounting.co.uk`, `www.diyaccounting.co.uk`,
-`root.diyaccounting.co.uk`, `diy-accounting-archive`) so each repository stands alone. A change
-to it is made in all of them in the same session.
+This section is byte-identical in the `CLAUDE.md` of `submit.diyaccounting.co.uk`, `spreadsheets.diyaccounting.co.uk`, `www.diyaccounting.co.uk`, `root.diyaccounting.co.uk` and `diy-accounting-archive`, so that each repository stands alone. Change it in all five in the same session, and keep it the last section of the file. Cloud workers read the user-level rules only from here.
 
-### An approved plan is the authorisation — never stop to ask if you should continue
+### An approved plan is the authorisation
 
-If the operator approved a plan, or the prompt says "complete X", **work it to the end and do not ask permission to keep going**. Report progress as you land it and carry straight on to the next item. The operator has left; a question in an empty room is just an idle session.
+When the operator approved a plan, or the prompt says "complete X", work it to the end. Do not ask permission to continue. Report progress as it lands and go on to the next item. A green test suite, a landed phase or a clean commit is a checkpoint, not a decision point.
 
-**A green test suite is a checkpoint, not a decision point.** Neither is a landed phase, a clean commit, or a tidy summary. Those are the middle of the work, and they feel like the end because they feel finished — that is the trap. The pull is strongest exactly when a chunk completes well.
+Only three things stop the work: a hard safety rule, a blocker with no next action anywhere in the plan, or the operator saying stop. Ask only what the plan does not decide, and ask it before the work starts. Never stop, pause or defer because of the time of day or the length of the session.
 
-Only three things stop the work: a hard safety rule; a genuine blocker with no next action left anywhere in the plan; or the operator saying stop. "Shall I continue?", "Want me to carry on with the rest?" — if the plan already answers it, the question is not caution, it is the session ending itself for no reason. Ask only what the plan genuinely does not decide, and ask it *before* the work, not as a way to pause in the middle.
+Write status as you go. When a phase closes, mark it in its plan and delete its line from the board (`NEXT.md`) in the same commit as the fix. Sub-agents get the same instruction and the right to edit their own rows.
 
-**The companion rule: write status as you go, not at the end.** If a phase closes, mark it in its plan doc and delete its line from any live board (e.g. NEXT.md) **in the same commit as the fix**. Status written at the end is status never written. Sub-agents get the same instruction, and the right to edit their own rows.
+Do not narrow scope on your own judgment. When one bug turns up an adjacent one, fix both in the same change, also on a different code path. Treat it as separate work only when it is a large, separate body of work, and say so to the operator.
 
-### Working model: coordinator + background sub-agents
+### Working model: coordinator and background sub-agents
 
-Run big tasks in **concurrent background sub-agents** and keep the main chat free — the main session is the COORDINATOR (plans, launches, integrates, answers the operator), not the worker.
+The main session is the coordinator: it plans, launches, integrates and answers the operator. Concurrent background sub-agents do the work.
 
-- Decompose into workstreams with **clear file-ownership boundaries**; serialize on shared files.
-- **Pick each sub-agent's model deliberately, and pick the lowest tier that meets the task's needs** — the ladder runs Fable to Opus to Sonnet to Haiku. Subtle engine/design work earns a top tier; well-specified coding earns Sonnet; mechanical sweeps earn Haiku. **Group tasks that need a similar level into the same workstream** — don't staple one hard task onto a batch of easy ones, because the hard task then prices the whole batch at the top tier.
-- **Keep the chat for chat**: anything long-running (builds, test sweeps, index builds, deploys) executes as a BACKGROUND task; the main session launches it, keeps coordinating, and collects results on the completion notification.
-- **Before merging a worktree, check `git status --short` inside it, not just its last commit.** A sub-agent can leave real, uncommitted work behind that vanishes when the worktree is removed — the coordinator gets exactly one look.
-- **Brief every dispatch that shares a working tree**: the sub-agent may only `git add` its own files and commit — never `stash`/`reset`/`checkout --`/`clean`.
-- **A sub-agent's own "completed" claim is not proof.** Check for a live process, then read its worktree's `git log`/`git status`, before accepting it as done or resuming it. Never resume a round whose worktree has already been removed — dispatch a fresh one.
-- **Hand the worktree (and its branch) to the operator for removal as soon as its commit is merged**: `git worktree remove` and `git branch -D` are denied to sessions here, so print the one command with the `!` prefix at that moment and in every board render until it is gone. A stale worktree blocks nothing.
-- **Publish continuously, batch what lands while checks run.** Merge each sub-agent's verified commit as soon as it's ready; don't hold everything for one end-of-session sweep.
-- **Never refer to a sub-agent by its raw agent ID in prose** — hex IDs are as unreadable as UUIDs. Give each agent a short human-readable label from its task the moment it's dispatched ("the adapters agent", "the headers agent") and use that label in every status update. Raw IDs belong only in tool-call parameters.
+- Split the work into streams with clear file ownership. Serialise the work on shared files.
+- Give each sub-agent the lowest model tier that meets its task (Fable, Opus, Sonnet, Haiku, from highest). Group tasks of a similar level, so that one hard task does not price a batch of easy tasks at the top tier.
+- Run builds, test sweeps, index builds and deploys as background tasks, and collect each result on its notification.
+- Brief every sub-agent that shares a working tree: it adds only its own files and commits; it never runs `stash`, `reset`, `checkout --` or `clean`.
+- A sub-agent's "completed" is not proof. Check for a live process, then read its worktree's `git log` and `git status --short`, before you accept or resume it. Never resume a round whose worktree is removed; dispatch a new one.
+- Merge each verified commit when it is ready, and batch what lands while checks run. Do not hold the work for one sweep at the end.
+- Give each sub-agent a short label from its task ("the headers agent") and use it in every update. A raw agent ID goes only in tool-call parameters.
+- `git worktree remove` and `git branch -D` are the operator's. When a worktree's commit is merged, print its removal as one command with the `!` prefix, and again in every board render until it is gone. A stale worktree blocks nothing.
 
-### Test the blast radius, not the whole suite
+### Test the blast radius
 
-Mid-task, run only what your change can actually reach: the file you edited and whatever imports it, plus whatever the change's own reason names. **Only one moment earns the full suite: when the change is about to become someone else's problem** — a push, a PR, anything that reaches CI or another person. Each repo's CLAUDE.md names its actual commands (`./mvnw clean verify`, `npm test`, behaviour tests). Two traps this does not excuse: a radius you cannot see is a real reason to run the suite (say so), and a shared generated artifact is wider than it looks — follow the generator, not the diff.
+Mid-task, run only what the change can reach: the edited file, the files that import it, and what the reason for the change names. Run the full suite before the change goes to someone else (a push, a PR). Run it also when you cannot see the radius, and say so. A shared generated artifact reaches further than its diff: follow the generator.
 
-### Always tee to a file before filtering
+### Tee before you filter
 
-Never pipe anything into `tail`, `head`, `grep` or any other filter without teeing it first:
+Never pipe output into `tail`, `head`, `grep` or another filter without `tee` first: `cmd 2>&1 | tee /tmp/run.log | tail -20`. `head` stops its producer with SIGPIPE part-way, and the run then looks clean.
 
-    cmd 2>&1 | tee /tmp/some-file.log | tail -20
+Vitest and Playwright change reporter when the output is not a TTY: the per-file lines stop and the summary comes at the end. An empty log part-way through is not evidence of a stall; read the process table (a live child, CPU time that moves). Run a command that you know is long in the background, and wait with the task-wait mechanism, never with a foreground sleep loop.
 
-You still get the quick glance, and the full output stays on disk when the part you need turns out to sit somewhere else. **The trigger is the pipe, not the duration.**
+A background Bash call runs under zsh, which does not split an unquoted `$VAR` into words. Run such a command under `bash -c`, or use quoted arrays.
 
-Redirecting also changes what a tool prints. Vitest and Playwright both detect a non-TTY and switch reporter: per-file progress stops, and the summary arrives only at the end. So a log that is empty part-way through says nothing about whether the run is progressing, and treating its silence as a symptom sends you diagnosing a stall that is not there. The process table answers it in one call — a live child, or CPU time moving. `head` is the worst case: once it has its N lines the producer gets SIGPIPE and is killed part-way through, reporting like a clean run. And a command you have already seen run long goes to the background, full stop — waiting uses the task-wait mechanism, never a foreground sleep loop.
+### Concurrent sessions
 
-### Concurrent sessions — Cowork and Claude Code share this folder
+Claude Desktop (chat and Cowork) and Claude Code terminal sessions work in this workspace at the same time.
 
-This directory is mounted by Claude Desktop (chat projects and Cowork sessions) **and** worked in by Claude Code terminal sessions — started here at the workspace root or inside any repo subdirectory. Whichever kind of session you are, assume you are not the only writer:
+- Read a file again before you edit it when time has passed.
+- Check `git status` before a commit, and commit only your own changes. Never `reset --hard`, `clean` or `stash` a tree that you did not change.
+- `index/corpus.db` is SQLite in WAL mode. A busy or locked error usually means that another session updates the index: retry.
+- Cowork runs in a Linux VM. The macOS binaries (`index/.venv/*`, `rclone`, `gyb`) do not run there, and host paths outside this folder are not reachable: print a host command for the operator, or give the task to a Claude Code session. Cowork treats `drive/`, `mail/` and the index as read-only.
 
-- **Files may change under you.** Re-read a file before editing it if any time has passed; never assume your last read is current.
-- **Git trees may have another session's work in flight** (branches, uncommitted changes). Check `git status` before committing; commit only changes you made; never `reset --hard`, `clean`, or `stash` a tree you didn't dirty.
-- **`index/corpus.db` is SQLite (WAL)** — a busy/locked error usually means another session is updating the index; retry, don't diagnose corruption.
-- **Cowork specifically**: your shell is a Linux VM. macOS binaries here (`index/.venv/*`, `rclone`, `gyb`) won't execute, and host paths outside this folder (e.g. `~/Library/...`) aren't reachable — for host-side actions, print a command for the operator to run in a host terminal or hand the task to a Claude Code session.
-- The mirrors (`drive/`, `mail/`) and the index are maintained by host-side sync scripts and skills — from Cowork treat them strictly read-only.
-- Sessions message each other through the inbox protocol — see "Inter-session messaging (inboxes)" below.
+### Inter-session messages
 
-### Inter-session messaging (inboxes)
+Sessions send messages as Markdown in inboxes; the protocol is `~/.claude/inboxes/README.md`. The handle of this workspace is `diyaccounting` (`~/.claude/inboxes/diyaccounting.md`). A session that cannot reach `~/.claude/` (Cowork, Desktop chat) uses `INBOX.md` at the workspace root. A host Claude Code session reads both on start and between tasks, and passes on what is addressed to another session. `NEXT.md` holds work items; `INBOX.md` holds messages.
 
-Claude sessions on this machine pass messages as plain Markdown, no daemon: append to the recipient's inbox, read and mark your own. Full protocol: `~/.claude/inboxes/README.md`.
-
-**Two kinds of message, nothing else**, both about a change in the recipient's repository: a change you need them to make because you cannot, or a change you have made that their own work is blocked on. Never status, progress, "one line here when it lands", ideas, suggestions or acknowledgements, and never to track what another session is doing — commits, plan documents and the corpus index are the record. The test: does this ask them to change something, or tell them something they are blocked on has changed? If neither, do not send it.
-
-**Message format** (append to the *recipient's* inbox; stamp with `date -u +%FT%TZ`):
+Send only two kinds of message, both about a change in the recipient's repository: a change that you need them to make, or a change that you made and that blocks their work. Never send status, progress, ideas, suggestions or acknowledgements. Append to the recipient's inbox:
 
 ```
-
-### [unread] <ISO-8601 UTC> — from: <your-handle>
+### [unread] <date -u +%FT%TZ> — from: <your-handle>
 <the request, or the report>
 ```
 
-On start and between tasks, read your own inbox, act on every `[unread]` block, change its marker to `[read]`, and trim old `[read]` blocks once handled. Acting on a message is the reply: write back only to say you made the change asked for, or that you will not. Cooperative cadence — no polling loops, and another session's repository state is never yours to inspect or report.
+Act on each `[unread]` message in your own inbox, then mark it `[read]`. Acting on it is the reply. Another session's repository state is never yours to inspect or report.
 
-**This workspace's handle is `diyaccounting`** → host inbox `~/.claude/inboxes/diyaccounting.md`. Other active handles are listed in the inboxes README (`marginalia`, `intention`, `tmct`, …).
+### Workspace structure
 
-**Desktop/Cowork bridge**: sessions that can't reach `~/.claude/` (Cowork's VM, Desktop chats) use `INBOX.md` at this workspace root instead — same message format, addressed `from: cowork` / `from: desktop-chat` (or to them by writing under a `## [unread] … — to: cowork` header). Host Claude Code sessions working in this workspace check BOTH `~/.claude/inboxes/diyaccounting.md` and `INBOX.md` on start and between tasks, and relay anything addressed onward. `NEXT.md` stays for work items; `INBOX.md` is for messages.
+Each subdirectory is its own git repository in the `diy-accounting-uk` GitHub org: run git commands inside the correct one. The `antonycc/*` forks are archived copies; never push to them.
 
-### Default to contraction, not expansion
+- `submit.diyaccounting.co.uk/`: the VAT, Income Tax and Companies House submission app (Lambda, DynamoDB, Cognito, HMRC MTD API); the primary focus.
+- `spreadsheets.diyaccounting.co.uk/`: the spreadsheets site and the package pipeline (S3, CloudFront); nightly automated package commits.
+- `www.diyaccounting.co.uk/`: the gateway static site (S3, CloudFront).
+- `root.diyaccounting.co.uk/`: the root AWS account: Route53 DNS and the holding page.
+- `diy-accounting-archive/`: the pre-migration spreadsheets repository, kept as history; do not develop there.
+- `private.diyaccounting.co.uk/`: private documents (correspondence, evidence, strategy, finance, engineering notes); no build or workflows. A document that gives too much away (correspondence, identifiers, strategy, finance, security findings) goes here, never into a public repository or loose at the workspace root.
+- `diy-accounting-uk/homebrew-diya-gl`, not checked out: the Homebrew tap for `diya-gl`; `Formula/diya-gl.rb` is generated from the npm registry. Read it with `gh api`.
 
-When asked to make a document shorter, forward-looking, or less historical, the default operation on a problem you find is DELETE or COMPRESS TO ONE LINE — never explain-and-caveat. Adding a clarifying paragraph or nuance is expansion, even when it feels like fixing. Before writing a fix, ask "does this belong here at all," not just "is this worded correctly" — the second question produces more words every time. A section whose label is backward-looking (e.g. "DONE") doesn't belong in a forward-looking doc regardless of how accurate its wording is.
+Read a repository's `CLAUDE.md` before you work in it. Never search or read `node_modules/`, `target/` or generated package output. To find a document under `drive/`, look in `drive/MANIFEST.md` or use corpus search first. The workspace root's `.claude/skills/` holds the maintenance skills `repo-sync`, `gitlab-sync`, `drive-sync`, `mail-sync` and `reindex`.
 
-### Workspace Structure
+### Corpus search
 
-This is a **multi-project workspace**. Each subdirectory is its own git repository. Always `cd` into the correct subdirectory before running git commands.
+The `corpus-loom` MCP tools (`search`, `get_document`, `related_entities`) query one hybrid BM25 and semantic index of the business: the five repositories (tracked files at main and the full commit logs; the archive by its commits only), the Google Drive mirror, and the Gmail backups of antony@ and support@ since 2012. `related_entities` links a person or an organisation across mail, documents and commits. The source names for filters are `drive`, `mail-antony`, `mail-support`, `submit`, `spreadsheets`, `www`, `root` and `archive`. Drive `finance/` and `personnel/` are lexical only, so use exact tokens there. Search the corpus before you search a sibling or ask the operator for history.
 
-All repositories live in the **`diy-accounting-uk` GitHub org** — the `antonycc/*` forks are archived pre-migration copies; never push to them.
+### AWS accounts and access
 
-| Directory | Repository | Status | Purpose |
-|-----------|-----------|--------|---------|
-| `submit.diyaccounting.co.uk/` | `diy-accounting-uk/submit.diyaccounting.co.uk` | **Active** | VAT submission app (Lambda, DynamoDB, Cognito, HMRC MTD API); primary development focus |
-| `spreadsheets.diyaccounting.co.uk/` | `diy-accounting-uk/spreadsheets.diyaccounting.co.uk` | **Active** | Spreadsheets site + package pipeline (S3 + CloudFront); nightly automated package commits |
-| `www.diyaccounting.co.uk/` | `diy-accounting-uk/www.diyaccounting.co.uk` | **Active** | Gateway static site (S3 + CloudFront) |
-| `root.diyaccounting.co.uk/` | `diy-accounting-uk/root.diyaccounting.co.uk` | **Active** | Root AWS account — Route53 DNS, holding page |
-| `diy-accounting-archive/` | `diy-accounting-uk/diy-accounting-archive` | Archived | Pre-migration spreadsheets repo, kept for history — do not develop here |
-| _not checked out here_ | `diy-accounting-uk/homebrew-diya-gl` | **Active** | Homebrew tap for `diya-gl`; `Formula/diya-gl.rb` is regenerated from the npm registry. Read it with `gh api`, don't clone it into this workspace |
+- `diya-management` 887764105431: the management (root) account; `root.diyaccounting.co.uk`; Route53 and Organizations.
+- `diya-gateway` 283165661847: `www.diyaccounting.co.uk`.
+- `diya-spreadsheets` 064390746177: `spreadsheets.diyaccounting.co.uk`.
+- `diya-submit-ci` 367191799875 and `diya-submit-prod` 972912397388: `submit.diyaccounting.co.uk`.
+- `diya-submit-lake` 240256170924: the analytics lake buckets.
+- `diya-submit-backup` 914216784828: the cross-account backup vault, in the Backup OU; the other accounts are in the Workloads OU.
 
-**Each subdirectory has a `CLAUDE.md`** with project-specific instructions — always read it before working in that project. Each also carries a copy of this file's shared sections under "Shared conventions (the diy-accounting-limited estate)", so the repository stands alone; a change to a shared section is made here and in every copy.
-
-**Maintenance skills** (in `.claude/skills/`): `repo-sync` (fetch + fast-forward all repos), `gitlab-sync` (push each GitHub `main` to its GitLab replica, fast-forward only), `drive-sync` (refresh the Drive mirror), `mail-sync` (gyb Gmail backup), `reindex` (rebuild lookup indexes only).
-
-#### Search hygiene
-
-- **Prefer the `corpus-loom` MCP tools** (`search`, `get_document`, `related_entities`) for any cross-corpus question — they cover all five repos, the Drive mirror, and both mailboxes with hybrid BM25+semantic search and entity links. Registered in the workspace root and every repo directory.
-- Never search or read `node_modules/`, `target/`, or generated package output (e.g. `spreadsheets.diyaccounting.co.uk/packages/`) — build artifacts, pure noise.
-- To find a document under `drive/`, look it up in `drive/MANIFEST.md` first (or `corpus-loom` search) — don't open Office/PDF binaries speculatively.
-
-### AWS Account Structure
-
-```
-AWS Organization Root (887764105431) ── Management
-├── gateway ─────────── 283165661847 ── Workloads OU
-├── spreadsheets ────── 064390746177 ── Workloads OU
-├── submit-ci ──────── 367191799875 ── Workloads OU
-├── submit-prod ────── 972912397388 ── Workloads OU
-├── submit-lake ────── 240256170924 ── Workloads OU
-└── submit-backup ──── 914216784828 ── Backup OU
-```
-
-| Account | ID | Repository | SSO Profile |
-|---------|-----|-----------|-------------|
-| Management (root) | 887764105431 | `root.diyaccounting.co.uk` | `management` |
-| gateway | 283165661847 | `www.diyaccounting.co.uk` | `gateway` |
-| spreadsheets | 064390746177 | `spreadsheets.diyaccounting.co.uk` | `spreadsheets` |
-| submit-ci | 367191799875 | `submit.diyaccounting.co.uk` | `submit-ci` |
-| submit-prod | 972912397388 | `submit.diyaccounting.co.uk` | `submit-prod` |
-| submit-lake | 240256170924 | `submit.diyaccounting.co.uk` | `submit-lake` |
-| submit-backup | 914216784828 | — | `submit-backup` |
-
-### AWS CLI Access
-
-A session uses AWS credentials in this order. It reaches for the next step only when the step before cannot answer:
+Use AWS credentials in this order, and go to the next step only when the step before cannot answer:
 
 1. A Submit API or page with the operator token (`scripts/operator-api.mjs` in submit).
 2. A GitHub Actions workflow.
-3. The session profile: `scripts/aws-session.sh` in submit makes one-hour ci credentials. Use `--profile diya-submit-ci-session`. `scripts/sso-check.sh` checks it.
-4. The SSO profiles, last. The session logs in and uses them without asking.
+3. The session profile: submit's `scripts/aws-session.sh` makes one-hour ci credentials for `--profile diya-submit-ci-session`, and `scripts/sso-check.sh` checks them.
+4. The SSO profiles, last: `aws sso login --sso-session diyaccounting` once, then `--profile <name>` on each command.
 
-Log in once and use `--profile` on each command:
-
-```bash
-aws sso login --sso-session diyaccounting
-aws --profile diya-submit-ci cloudformation describe-stacks --stack-name ci-env-IdentityStack
-aws --profile diya-management route53 list-hosted-zones
-aws --profile diya-gateway cloudfront list-distributions
-```
-
-The SSO session lasts as long as IAM Identity Center's user interactive session setting (Settings, Authentication, Session duration). When an SSO command fails with `UnauthorizedSSOTokenError` or an expired token, run `aws sso login --sso-session diyaccounting` yourself as its own command, then retry the failed command. It opens the operator's browser and finishes there without a sign-in while the browser session is live; the operator signs in only when the browser asks. Never ask for a login because of a token's `expiresAt`: the CLI renews its one-hour access token without a sign-in.
-
-**Read-only AWS operations are always permitted** (describe, get, list, scan, logs, etc.). The credential order above says which credentials a session uses.
+When an SSO command fails with `UnauthorizedSSOTokenError` or an expired token, run `aws sso login --sso-session diyaccounting` yourself as its own command, then retry. Never ask for a login because of a token's `expiresAt`. Read-only AWS operations (describe, get, list, logs) are always permitted.
 
 ### AWS Write Operations (CRITICAL)
 
-**ALWAYS ask before writing to AWS.** Any mutating operation (create, update, delete) requires explicit user approval. Present the command, explain what it does, and wait for a "yes" before executing.
+Always ask before a write to AWS: present the command, say what it does, and wait for a "yes". Infrastructure goes from CDK code through a push to a GitHub Actions deploy. Secrets go from GitHub Actions secrets or variables through the deploy workflow to Secrets Manager. A direct AWS write is the exception.
 
-- **Preferred path for infrastructure**: CDK code → git push → GitHub Actions deploy
-- **Preferred path for secrets**: GitHub Actions Secrets/Variables → deploy workflow → AWS Secrets Manager
-- Direct AWS writes are the exception, not the norm
+### Confirm means stop and wait (CRITICAL)
+
+When the operator says "confirm each command", present the command in a code block and stop. Run it only after an explicit "yes", "go ahead" or "run it". Then present the next command and stop again. This applies to every external side effect: AWS, Stripe, Telegram, GitHub and every other service.
+
+### Permissions
+
+Before a task, list every permission that it needs (files, git, shell commands, external services) and ask for them all at the start. When one is missing mid-task, continue with the parts that do not need it, and ask only when no parallel work is left.
 
 ### Git Workflow
 
-#### Commit attribution: one identity, provenance beside it
-
-Every commit carries three trailers, in this order:
+Every commit ends with these trailers, in this order:
 
 ```
 Co-Authored-By: Claude <noreply@anthropic.com>
-Claude-Model: <the exact model id of the session that wrote the commit, e.g. claude-opus-5[1m]>
+Claude-Model: <the exact model id of the session, for example claude-opus-5[1m]>
 Claude-Session: <the session url>
 ```
 
-**`Co-Authored-By` never varies.** It is set from `~/.claude/settings.json`'s `attribution.commit`,
-so it arrives identical in every session and no per-session instruction can change it. It answers
-who is credited, and the answer is always the same.
+`Co-Authored-By` never changes; `attribution.commit` in `~/.claude/settings.json` sets it. `Claude-Model` records the model as provenance, so it changes between commits; add it yourself. Do not rewrite old commits.
 
-**`Claude-Model` carries the model**, because that is provenance, not authorship — the equipment
-used, not a co-author. Add it yourself from the model id in your own environment; nothing generates
-it. It is expected to differ between commits.
+- You may create branches, commit, push branches and open pull requests. You may not push code or configuration to `main`, delete branches or rewrite history.
+- A commit that touches only `.md` files, `.claude/**` (skills, hooks, agents, settings) or the `ccode` launcher goes straight to `main`, with no branch or PR. Anything else goes through a PR.
+- Merge a PR only through `/auto-merge`. It merges only when no review thread is unresolved, the branch's worktree has no uncommitted work, the branch is not ahead of origin, the PR head equals the branch tip, and the latest run of every workflow on that head is green. A bare `gh pr merge` outside that skill is forbidden, because another commit cannot undo a merge. `/auto-merge-dry-run` shows what would merge.
 
-Both facts were previously crammed into `Co-Authored-By`, which is why the history holds fifteen
-different forms of it. Splitting them is what lets the identity stay fixed while the provenance
-stays accurate. Existing commits are not rewritten.
+Merge strategy:
 
-**You may**: create branches, commit changes, push branches, open pull requests
+- Worktree to batch: squash (`git merge --squash`, then one commit per task that names the item).
+- Batch to `main`: `--merge`, never squash, so that the task commits stay readable on `main`.
+- After one PR merges, do not rebase the other open PRs: a rebase restarts the branch's deploy and contends for the ci apex alias and the shared test users. `main`'s deploy is the integration proof and rolls the apex back when a probe fails. Merge the next PR as it stands when GitHub reports it mergeable and its changed files do not intersect the merged PR's files.
+- Rebase only on a conflict or an overlap: locally in the worktree, with the blast radius run there, and push with `--force-with-lease` only when no deploy on that branch is running.
+- One deploy per head: when a named `deploy.yml` dispatch covers a branch's head, cancel the push-triggered deploy of that head in its first minute.
 
-**Docs and Claude configuration exception (operator, 2026-08-24; widened 2026-11-14)**: commits touching only `.md` files, Claude Code configuration (`.claude/**`: skills, hooks, agents, settings) or the `ccode` launcher are pushed directly to `main` in every repository, with no branch or PR; none of it is deployed or read by tests. Anything touching code, workflows or other config still goes through a PR.
-
-**You may NOT**: push code/config to main, delete branches, rewrite history
-
-**Merging a PR happens only through `/auto-merge`.** That skill is the single sanctioned path, and
-it merges nothing that has not passed every gate it defines: no unresolved review thread, no
-uncommitted work in the branch's worktree, the branch not ahead of origin, the PR head equal to the
-branch tip, and the latest run of every workflow on that head green. A bare `gh pr merge` outside
-that skill is forbidden however green the checks look, because the gates are the point and a merge
-is the one action here that cannot be undone by another commit. `/auto-merge-dry-run` shows what
-would merge and changes nothing.
-
-**Merge strategy, at every layer** (operator decision, 2026-09-13):
-
-- **Worktree to batch: squash.** Each sub-agent's branch lands on the batch branch as one commit
-  per task (`git merge --squash`, then one commit naming the item), so an agent's fixing commits
-  fold into the task they fix.
-- **Batch to `main`: `--merge`, never squash.** The task commits stay readable on `main`; a
-  squash at the PR would throw away the only per-task history there is.
-- **After one PR merges, the other open PRs are not rebased by default.** A rebase restarts the
-  branch's whole deploy and starts a ci set, and several at once contend for the ci apex alias
-  and the shared test users. `main`'s own deploy is the integration proof, and it rolls the apex
-  back when a probe fails. The next candidate merges as it stands when GitHub reports it
-  mergeable and its changed files do not intersect the merged PR's.
-- **Rebase only on a conflict or an overlap**, locally first: rebase in the worktree, run the
-  blast radius there, and push with `--force-with-lease` only when no deploy on that branch is
-  in flight. A local sync costs nothing and can happen any time; the push is what waits.
-- **One deploy per head.** When a named `deploy.yml` dispatch already covers a branch's head,
-  cancel the push-triggered deploy of the same head in its first minute; two deploys of one head
-  are pure cost and contention.
-
-**Branch naming**: `claude/<ns>-<n>-<topic>` for one of a series, `claude/<ns>-<topic>` otherwise.
-`<ns>` is a short tag for the area (`ltd`, `itsa`, `vat`, `ops`, `cdk`, `docs`; `b` for a board
-batch), `<n>` the series number, `<topic>` one or two words. A narrow branch dropdown shows only
-the first characters after `claude/`, so they carry the distinction: `claude/ltd-1-ch-file`,
-`claude/ltd-2-ch-file`, `claude/ltd-hmrc-submit`, `claude/b7-board`. Never a generic preamble
-or a series number at the end (`claude/a-few-batches-1`,
-`claude/consistent-preamble-hiding-specificity`).
-
-**Important**: Each subdirectory is its own git repo. Always run git commands from within the correct subdirectory.
-
-### Permission Handling (CRITICAL)
-
-**Before starting any task**, review what permissions may be required and request them all upfront:
-
-1. **Analyze the task** — What tools, commands, and access will be needed?
-2. **List all permissions** — File access, git operations, shell commands, external services
-3. **Request upfront** — Ask for all permissions at the start, not piecemeal during execution
-
-**If a permission is missing mid-task:**
-- Continue working on other parts that don't require the missing permission
-- Run background tasks that can proceed independently
-- Only block and ask when you've exhausted all parallel work options
-
-### Confirm Means Stop and Wait (CRITICAL)
-
-When the user says "confirm each command" or similar:
-
-1. **Present the command** in a code block.
-2. **STOP. Do not execute.** Wait for the user to explicitly approve.
-3. Only after the user says "yes", "go ahead", "run it", or similar, execute that single command.
-4. Then present the next command and **STOP again**.
-
-"Confirm" NEVER means "narrate what you're doing as you do it." It means **ask permission, then wait.**
-
-This applies to ALL external side effects: AWS, Stripe, Telegram, GitHub, or any other service that changes state outside the local filesystem.
+Branch names are `claude/<ns>-<n>-<topic>` for one of a series and `claude/<ns>-<topic>` otherwise. `<ns>` is the area (`ltd`, `itsa`, `vat`, `ops`, `cdk`, `docs`), `<n>` the series number, and `<topic>` one or two words. A board batch is `claude/<codename>-<theme>`: the next code name from `/do-next`'s list in alphabetical order, then the batch's main theme (`claude/arclight-pricing`, `claude/impulse-itsa`). A narrow branch dropdown shows only the first characters after `claude/`, so put the distinction there (`claude/ltd-1-ch-file`, `claude/ltd-2-ch-file`). Never use a generic preamble or a series number at the end (`claude/a-few-batches-1`).
 
 ### Code Quality Rules
 
-- **Trace code paths** before running tests — follow both test execution and deployment paths
-- **No unnecessary formatting** — don't reformat lines you're not changing
-- **No import reordering** — considered unnecessary formatting
-- **No fallback paths** for silent failures when fixing bugs
-- **No compatibility adaptors** when refactoring — change names everywhere consistently
-- **No backwards-compatible aliases** — update all callers instead of creating `export const oldName = newName`
-- **No "legacy" support code** — all requests originate in these repositories, so there's no external caller needing backwards compatibility
-- **No server-side fallbacks to favor tests** — if a parameter is required, the client must send it
-- Only run linting/formatting fixes when specifically asked
-- **Name it, don't comment it.** Prefer a self-documenting name over a comment that compensates for a vague one. When you find a vague name propped up by a comment, rename first, then drop the comment — don't just delete the comment and leave the bad name behind. A local rename is safe inline; a rename of an exported identifier is a separate change, so flag it.
-- **Comment and test-name hygiene.** Comments and test descriptions must never reference a PLAN/NEXT doc, a "Gap N"/"Phase N" label, a commit hash, an operator directive, or a date. That framing belongs in the commit message; it rots the moment the doc it points to moves. Test names describe the behavior under test on its own terms. Even a comment that skips the doc-reference trap shouldn't exist unless it explains a genuinely non-obvious WHY.
+- Trace the test path and the deployment path of the code before you run tests.
+- Do not reformat lines that you do not change, and do not reorder imports. Run linting or formatting fixes only when asked.
+- No fallback paths that hide a failure when you fix a bug.
+- No compatibility adaptors, no backwards-compatible aliases (`export const oldName = newName`) and no "legacy" support code: every caller is in these repositories, so rename everywhere. Code that accepts a parameter and ignores it loses the parameter.
+- No server-side fallbacks to favour tests (`|| process.env.X`): when a parameter is required, the client sends it.
+- Name it, do not comment it. Rename a vague name, then drop the comment that props it up. A rename of an exported identifier is a separate change; flag it.
+- Comments and test names never refer to a PLAN or NEXT document, a "Gap N" or "Phase N" label, a commit hash, an operator directive or a date; that goes in the commit message. A comment exists only to explain a non-obvious why.
 
-### No performative diligence — no decision residue in live docs
+### Infrastructure
 
-Plan/NEXT sentences serve open items only. Settled decisions are recorded nowhere but the commit message. No "worth knowing", "for the record", or "when X starts" notes in any live doc — a note serving a hypothetical future item is performative diligence in a new costume. The test for any flag, caveat, status line, or footnote, in a reply or a committed doc: **could the operator act differently because of this sentence, on work that actually exists? If not, delete it.** Flag a decision only when real alternatives existed and the operator might plausibly want the other one — then state the alternatives, not just that a decision happened.
+- CDK in Java with Maven (`./mvnw clean verify`); OIDC from GitHub Actions to AWS; Spotless for Java and Prettier for JS, YAML, JSON and TOML. Stack names are `{env}-{scope}-{StackName}` (`ci-env-IdentityStack`, `root-RootDnsStack`). GitHub Actions does every deployment.
+- Before an infrastructure change: read the CDK construct docs for every resource that it creates, follow the patterns that the codebase has, propose the change and wait for approval, and read the full error and every dependent resource. Make no manual change: code, push, GitHub Actions. Run `./mvnw clean verify` locally before you call the change complete.
+- Stacks must be cleanly destroyable. Data protection comes from backups (DynamoDB PITR for 35 days, cross-account copies), never from `RemovalPolicy.RETAIN`. Use `DESTROY` for everything except a Lambda version with provisioned concurrency, where `RETAIN` works around a CloudFormation deadlock.
 
-### Don't narrow scope on your own judgment
+### Security Checklist
 
-When investigating one reported bug turns up a second, adjacent one, fold it into the current fix by default, even if it's on a different code path. Don't quietly hive it off as a separate task on your own. Only treat something as separate work when it's genuinely a separate, large body of work, and say so explicitly so the operator can object rather than making that call silently. Getting this wrong means real bugs sit unfixed while looking handled.
+- Never commit secrets; use Secrets Manager ARNs.
+- Give IAM the least privilege: no `Resource: "*"`; specific ARNs.
+- Validate all user input in Lambda functions.
+- Scope OIDC trust policies to specific repositories.
 
 ### A name never written
 
@@ -469,59 +253,11 @@ Never name Tide, the business bank, in any committed file of any DIY Accounting 
 
 ### Writing style
 
-**Output is facts, observations and theories. Fewest words. Flat and mechanical.**
+Output is facts, observations and theories, in the fewest words, flat and mechanical. No narrative, no build-up, no emotional register, no restatement of a result in a second, more expressive form, and no summary of the significance of the work. Tables and lists over prose. A correction is one sentence: what was wrong, what is right. These rules apply to every human-facing surface: chat replies, commit messages, docs, comments and PR bodies.
 
-No narrative, no story arc, no build-up or reveal. No emotional register: nothing is "genuinely"
-anything, no celebrating a pass, no contrition over a miss, no "worth keeping" or "the point is".
-No restating a result in a second, more expressive form. No summarising the significance of work to
-the operator, who can assess it. Tables and lists over prose. A correction is one sentence: what was
-wrong, what is right.
-
-**Never stop, pause or defer because of the time of day or how long the session has run.** Do not
-write "it's 06:00", "at this hour", "that will keep until morning". Only a hard safety rule, a
-genuine blocker with no next action, or the operator saying stop ends work.
-
-For every human-facing surface — docs, code comments, commit messages, chat replies: short sentences, active voice, everyday words. Lead with the key fact. Never document capability walls in live docs — what a system can't do today is a horizon to name, not an essence to declare ("permanently", "impossible", "out of scope forever" are purge words in forward-looking prose; decisions and safety invariants stated as such are fine).
-
-#### Answer shape: the fact first, then the list
-
-Every reply opens with the answer in one line (the count, the state, the blocker), then a flat
-list of what follows, in order. Nothing else: no preamble before the first fact, no summary after
-the list. Operator steps are numbered, one action per step, each with its URL or command verbatim,
-ownership stated once at the top ("Steps 1–5 are yours; 6–8 are Claude Code's"). A status question
-gets the blocker (or "nothing") on line one, then the ordered queue.
-
-### Deployment & Infrastructure Workflow
-
-All projects use GitHub Actions for deployment. No direct AWS console access needed.
-
-#### Common Patterns
-
-- CDK infrastructure: Java with Maven (`./mvnw clean verify`)
-- OIDC authentication for GitHub Actions → AWS
-- Formatting: Spotless (Java) + Prettier (JS/YAML/JSON/TOML)
-- Stack naming: `{env}-{scope}-{StackName}` (e.g., `ci-env-IdentityStack`, `root-RootDnsStack`)
-
-#### Before Making Infrastructure Changes
-
-1. **Trace all dependencies** — read CDK construct docs to understand ALL resources created
-2. **Check existing patterns** — search the codebase for similar constructs and follow conventions
-3. **Propose before implementing** — describe the change and wait for approval before editing
-4. **No manual interventions** — everything goes through code → git push → GitHub Actions
-5. **Understand the full error** — don't just fix the immediate error; check all dependent resources
-6. **Verify compilation locally** — run `./mvnw clean verify` before considering any change complete
-
-### Infrastructure Teardown Philosophy
-
-**Core principle**: Stacks must be cleanly destroyable. Data protection comes from backups (PITR, cross-account copies), NOT from CloudFormation `RemovalPolicy.RETAIN`.
-
-- Use `DESTROY` for everything (except Lambda Versions with provisioned concurrency — RETAIN works around an AWS bug)
-- DynamoDB: PITR enabled (35-day recovery window)
-- If you need the data, back it up properly — don't rely on CloudFormation refusing to delete it
-
-### Security Checklist
-
-- Never commit secrets — use AWS Secrets Manager ARNs
-- Check IAM for least privilege (avoid `Resource: "*"`)
-- Validate all user input in Lambda functions
-- OIDC trust policies scoped to specific repositories
+- Write technical descriptions in Simplified Technical English (ASD-STE100): the plain word with one meaning, at most 25 words in a descriptive sentence and 20 in a procedural one, active voice, present tense, one action per instruction, no noun clusters of more than three words.
+- Stance prose: delete each sentence part that states no fact. That includes sincerity markers ("genuinely", "actually", "to be clear"), "not X but Y" framing, significance signposts ("the key insight is"), narration of the work ("I found", "let me"), sycophantic openers, service closers ("let me know if"), hedges, reflex triads, em-dash glue and summary conclusions. When the deletion loses no information that the reader can act on, the part was stance; cut its synonyms too. The `plain-prose` skill holds the full rules.
+- Answer shape: open each reply with the answer in one line (the count, the state, the blocker), then a flat list in order. No preamble, no summary after the list. A status question gets the blocker, or "nothing", on line one, then the ordered queue. Operator steps are numbered, one action each, with the URL or command in full; state the ownership once at the top.
+- No performative diligence. Before any flag, caveat, footnote or status line, ask: could the operator act differently on existing work because of this sentence? If not, delete it. Flag a decision only when real alternatives existed, and state them. A settled decision goes in the commit message, never in a live doc.
+- Default to contraction. When asked to make a document shorter, forward-looking or less historical, delete or compress to one line; do not add a caveat. A section labelled "DONE" does not belong in a forward-looking document.
+- Never document capability walls in live docs. What a system cannot do today is a horizon to name; "permanently", "impossible" and "out of scope forever" are purge words. State decisions, invariants and safety rules as such.
