@@ -74,6 +74,7 @@
   },
   "overrides": {
     "basic-ftp": ">=5.2.0",
+    "css-what": "^8.1.0",
     "html-encoding-sniffer": "^6.0.0",
     "encoding-sniffer": "^1.0.2",
     "cheerio": "^1.2.0",
