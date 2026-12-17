@@ -345,7 +345,8 @@ test.describe("Gateway Site - diyaccounting.co.uk", () => {
     console.log(" security.txt is accessible and contains required fields");
   });
 
-  test("agent discovery files are served as JSON", async ({ request }) => {
+  // The deploy sets the content type of the file with no extension; a local static server cannot
+  (isLocal ? test.skip : test)("agent discovery files are served as JSON", async ({ request }) => {
     for (const path of ["/.well-known/poppy.json", "/.well-known/oauth-protected-resource"]) {
       const response = await request.get(`${gatewayBaseUrl}${path}`);
       expect(response.status(), path).toBe(200);
