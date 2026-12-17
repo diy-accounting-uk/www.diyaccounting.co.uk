@@ -94,6 +94,30 @@ describe("Smoke test — local server renders pages", () => {
     });
   });
 
+  it("poppy.json names the organisation with https URLs and no sign-in", async () => {
+    const res = await fetch(`${baseUrl}/.well-known/poppy.json`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/json");
+    const poppy = await res.json();
+    expect(poppy.protocol_version).toBe("1.0");
+    expect(poppy.organization.domain).toBe("diyaccounting.co.uk");
+    expect(poppy.organization.name).toBeTruthy();
+    const logo = new URL(poppy.organization.logo_uri);
+    expect(logo.protocol).toBe("https:");
+    expect(existsSync(resolve(PUBLIC_DIR, "." + logo.pathname))).toBe(true);
+    expect(poppy.web).toEqual({});
+    expect(poppy.auth).toBeUndefined();
+    expect(poppy.tasks).toBeUndefined();
+    expect(poppy.apis).toBeUndefined();
+  });
+
+  it("oauth-protected-resource names the resource and no authorization server", () => {
+    const metadata = JSON.parse(readFileSync(join(PUBLIC_DIR, ".well-known/oauth-protected-resource"), "utf8"));
+    expect(new URL(metadata.resource).protocol).toBe("https:");
+    expect(metadata.resource).toBe("https://diyaccounting.co.uk");
+    expect(metadata.authorization_servers).toBeUndefined();
+  });
+
   it("gateway.css returns 200", async () => {
     const res = await fetch(`${baseUrl}/gateway.css`);
     expect(res.status).toBe(200);

@@ -173,10 +173,33 @@ class GatewayStackTest {
         Template template = synth("ci", publicDir, CI_DOMAIN_NAMES);
 
         template.hasResourceProperties(
-                "Custom::CDKBucketDeployment", Match.objectLike(Map.of("Exclude", List.of("lib/rum-config.js"))));
+                "Custom::CDKBucketDeployment",
+                Match.objectLike(
+                        Map.of("Exclude", List.of("lib/rum-config.js", ".well-known/oauth-protected-resource"))));
         template.hasResourceProperties(
                 "Custom::CDKBucketDeployment",
                 Match.objectLike(Map.of("DistributionPaths", List.of("/lib/rum-config.js"))));
+    }
+
+    @Test
+    void protectedResourceMetadataIsPublishedAsJson(@TempDir Path tempDir) throws IOException {
+        Path publicDir = writeDocRoot(tempDir);
+        Template template = synth("ci", publicDir, CI_DOMAIN_NAMES);
+
+        template.hasResourceProperties(
+                "Custom::CDKBucketDeployment",
+                Match.objectLike(Map.of(
+                        "Exclude",
+                        List.of("*"),
+                        "Include",
+                        List.of(".well-known/oauth-protected-resource"),
+                        "SystemMetadata",
+                        Match.objectLike(Map.of("content-type", "application/json")),
+                        "DistributionPaths",
+                        List.of("/.well-known/*"),
+                        "Prune",
+                        false)));
+        template.resourceCountIs("AWS::Lambda::Function", 3);
     }
 
     @Test
