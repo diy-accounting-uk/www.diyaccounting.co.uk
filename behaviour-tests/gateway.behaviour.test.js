@@ -345,6 +345,15 @@ test.describe("Gateway Site - diyaccounting.co.uk", () => {
     console.log(" security.txt is accessible and contains required fields");
   });
 
+  test("agent discovery files are served as JSON", async ({ request }) => {
+    for (const path of ["/.well-known/poppy.json", "/.well-known/oauth-protected-resource"]) {
+      const response = await request.get(`${gatewayBaseUrl}${path}`);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()["content-type"], path).toContain("application/json");
+      expect(typeof (await response.json()), path).toBe("object");
+    }
+  });
+
   // Redirects are handled by CloudFront Functions — skip when testing against local static server
   (isLocal ? test.skip : test)("Old www URL redirect patterns return 301", async ({ page }) => {
     addOnPageLogging(page);

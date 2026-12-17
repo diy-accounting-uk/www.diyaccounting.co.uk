@@ -359,9 +359,11 @@ public class GatewayStack extends Stack {
                 AssetOptions.builder().assetHashType(AssetHashType.SOURCE).build());
         // The committed lib/rum-config.js is the local placeholder; the bucket's copy is written
         // by the RUM deployment below and must not be overwritten by a later doc-root sync.
+        // The extensionless .well-known/oauth-protected-resource gets a binary content type from
+        // the sync, so the protected-resource deployment below publishes it as application/json.
         this.webDeployment = BucketDeployment.Builder.create(this, resourcePrefix + "-DeployWebContent")
                 .sources(List.of(webDocRootSource))
-                .exclude(List.of("lib/rum-config.js"))
+                .exclude(List.of("lib/rum-config.js", ".well-known/oauth-protected-resource"))
                 .destinationBucket(this.originBucket)
                 .distribution(distribution)
                 .distributionPaths(
@@ -372,6 +374,22 @@ public class GatewayStack extends Stack {
                 .memoryLimit(1024)
                 .ephemeralStorageSize(Size.gibibytes(2))
                 .build();
+
+        BucketDeployment protectedResourceDeployment = BucketDeployment.Builder.create(
+                        this, resourcePrefix + "-DeployProtectedResourceMetadata")
+                .sources(List.of(webDocRootSource))
+                .exclude(List.of("*"))
+                .include(List.of(".well-known/oauth-protected-resource"))
+                .contentType("application/json")
+                .destinationBucket(this.originBucket)
+                .distribution(distribution)
+                .distributionPaths(List.of("/.well-known/*"))
+                .retainOnDelete(true)
+                .prune(false)
+                .memoryLimit(1024)
+                .ephemeralStorageSize(Size.gibibytes(2))
+                .build();
+        protectedResourceDeployment.getNode().addDependency(this.webDeployment);
 
         // CloudWatch RUM: an app monitor fed by an unauthenticated Cognito identity so the
         // browser can call PutRumEvents directly, and a config file written by its own
