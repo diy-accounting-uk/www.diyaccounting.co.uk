@@ -105,7 +105,7 @@ Do not narrow scope on your own judgment. When one bug turns up an adjacent one,
 
 ### Working model: coordinator and background sub-agents
 
-The main session is the coordinator: it plans, launches, integrates and answers the operator. Concurrent background sub-agents do the work.
+The main session plans, integrates and answers the operator. It does a task of a handful of commands itself. A large independent task goes to a background sub-agent or a cloud worker.
 
 - Split the work into streams with clear file ownership. Serialise the work on shared files.
 - Give each sub-agent the lowest model tier that meets its task (Fable, Opus, Sonnet, Haiku, from highest). Group tasks of a similar level, so that one hard task does not price a batch of easy tasks at the top tier.
@@ -189,17 +189,17 @@ Use AWS credentials in this order, and go to the next step only when the step be
 
 When an SSO command fails with `UnauthorizedSSOTokenError` or an expired token, run `aws sso login --sso-session diyaccounting` yourself as its own command, then retry. Never ask for a login because of a token's `expiresAt`. Read-only AWS operations (describe, get, list, logs) are always permitted.
 
-### AWS Write Operations (CRITICAL)
+### AWS Write Operations
 
 Always ask before a write to AWS: present the command, say what it does, and wait for a "yes". Infrastructure goes from CDK code through a push to a GitHub Actions deploy. Secrets go from GitHub Actions secrets or variables through the deploy workflow to Secrets Manager. A direct AWS write is the exception.
 
-### Confirm means stop and wait (CRITICAL)
+### Confirm means stop and wait
 
 When the operator says "confirm each command", present the command in a code block and stop. Run it only after an explicit "yes", "go ahead" or "run it". Then present the next command and stop again. This applies to every external side effect: AWS, Stripe, Telegram, GitHub and every other service.
 
 ### Permissions
 
-Before a task, list every permission that it needs (files, git, shell commands, external services) and ask for them all at the start. When one is missing mid-task, continue with the parts that do not need it, and ask only when no parallel work is left.
+An approved plan, the git workflow and the AWS rules above are the permission for what they name. Before a task, ask at the start, all at once, only for a permission that none of them gives. When one is missing mid-task, continue with the parts that do not need it, and ask only when no parallel work is left.
 
 ### Git Workflow
 
